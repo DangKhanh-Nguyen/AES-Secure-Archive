@@ -74,7 +74,7 @@ public class App {
                         ZipCreator.createZip(files, output);
                         
                         File encryptedOutput = new File(
-                            output.getParentFile(), output.getName() + ".aes"
+                            output.getParentFile(), output.getName().replaceFirst("(?i)\\.zip$", ".asa")
                         );
 
                         AesEncryptor.encrypt(output, encryptedOutput, password);
