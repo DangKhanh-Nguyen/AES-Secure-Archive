@@ -1,5 +1,8 @@
 target/
+out/
     .classpath
     .project
     .settings/
     .vscode/
+dist/
+*.class
