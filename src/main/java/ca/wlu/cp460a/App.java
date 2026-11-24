@@ -7,6 +7,7 @@ import java.security.GeneralSecurityException;
 import java.util.Arrays;
 import java.util.prefs.Preferences;
 
+import javax.swing.JCheckBox;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
@@ -71,13 +72,14 @@ public class App {
 
             System.out.println("Password accepted.");
 
-            // Temporary until encryption is implemented
-            
-
             for (File file : files) {
                 System.out.println("Selected: " + file.getAbsolutePath());
             }
             JFileChooser saveChooser = new JFileChooser();
+
+            JCheckBox keepZip = new JCheckBox("Keep unencrypted ZIP");
+            saveChooser.setAccessory(keepZip);
+
             saveChooser.setSelectedFile(new File("archive.zip"));
             saveChooser.setCurrentDirectory(chooser.getCurrentDirectory());
 
@@ -93,6 +95,7 @@ public class App {
                     System.out.println("File already exists. Please chose another name.");
                 }
                 else {
+                    boolean encryptionSucceeded = false;
                     try {
                         ZipCreator.createZip(files, output);
                         
@@ -101,6 +104,7 @@ public class App {
                         );
 
                         AesEncryptor.encrypt(output, encryptedOutput, password);
+                        encryptionSucceeded = true;
 
                         System.out.println("Encrypted file: "
                                 + encryptedOutput.getAbsolutePath());
@@ -113,7 +117,11 @@ public class App {
 
                     finally {
                         try {
-                            Files.deleteIfExists(output.toPath());
+                            if (!keepZip.isSelected() || !encryptionSucceeded) {
+                                if (!keepZip.isSelected() || !encryptionSucceeded) {
+                                    Files.deleteIfExists(output.toPath());
+                                }
+                            }
                         } 
                         catch (IOException e) {
                             System.out.println(
