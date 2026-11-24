@@ -10,9 +10,32 @@ import java.util.prefs.Preferences;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class App {
     public static void main(String[] args) {
+        String[] options = {"Encrypt", "Decrypt", "Cancel"};
+
+        int choice = JOptionPane.showOptionDialog(
+            null,
+            "Choose an operation:",
+            "AES Secure Archive",
+            JOptionPane.DEFAULT_OPTION,
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            options,
+            options[0]
+        );
+
+        if (choice == 0) {
+            encrypt();
+        }
+        else if (choice == 1) {
+            decrypt();
+        }
+    }
+
+    private static void encrypt() {
         Preferences prefs = Preferences.userNodeForPackage(App.class); //addedd because it is annoying have to search for the test file from Document
         JFileChooser chooser = new JFileChooser(
             prefs.get("lastFolder", System.getProperty("user.home"))
@@ -107,4 +130,77 @@ public class App {
             System.out.println("No files selected.");
         }
     }
+
+    private static void decrypt() {
+        Preferences prefs = Preferences.userNodeForPackage(App.class);
+
+        JFileChooser chooser = new JFileChooser(
+            prefs.get("lastDecryptionLocation", System.getProperty("user.home"))
+        );
+
+        chooser.setDialogTitle("Select encrypted archive");
+        chooser.setFileFilter(
+            new FileNameExtensionFilter("AES Archive (*.asa)", "asa")
+        );
+
+        if (chooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File archive = chooser.getSelectedFile();
+        prefs.put("lastDecryptionLocation",
+            archive.getParentFile().getAbsolutePath());
+        
+        JPasswordField passwordField = new JPasswordField();
+
+        int choice = JOptionPane.showConfirmDialog(
+            null, passwordField, "Decryption Password",
+            JOptionPane.OK_CANCEL_OPTION
+        );
+
+        if (choice != JOptionPane.OK_OPTION) return;
+
+        char[] password = passwordField.getPassword();
+
+        try {
+            if (password.length == 0) {
+                JOptionPane.showMessageDialog(null, "Password cannot be empty.");
+                return;
+            }
+
+            JFileChooser folderChooser = new JFileChooser(
+                prefs.get("lastDecryptionLocation", System.getProperty("user.home"))
+            );
+            folderChooser.setDialogTitle("Choose restoration folder");
+            folderChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+
+            if (folderChooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+
+            prefs.put("lastDecryptionLocation",folderChooser.getSelectedFile().getAbsolutePath());
+
+            try {
+                var restored = ArchiveDecryptor.decryptAndRestore(
+                    archive.toPath(),
+                    password,
+                    folderChooser.getSelectedFile().toPath()
+                );
+
+                JOptionPane.showMessageDialog(null,
+                    "Restored " + restored.size() + " files.");
+
+            }
+            catch (DecryptionException e) {
+                JOptionPane.showMessageDialog(null,
+                    e.getMessage(), "Decryption Error",
+                    JOptionPane.ERROR_MESSAGE);
+            }
+
+        } finally {
+            Arrays.fill(password, '\0');
+        }
+
+    }
+
 }
