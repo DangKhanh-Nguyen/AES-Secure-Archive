@@ -1,99 +1,199 @@
 # AES Secure Archive
 
-A Java encryption desktop application developed for **CP460A Applied Cryptography** course at Wilfrid Laurier University.
+A Java desktop application developed for **CP460A Applied Cryptography** course at Wilfrid Laurier University.
 
-## Project Overview
+## 1. Project Overview
 
-AES Secure Archive let users to select files, package them into a ZIP archive, and encrypt files using AES. The encrypted files can later be decrypted to restore the original files.
+AES Secure Archive is a file encryption and decryption application that let users to protect multiple files using the Advanced Encryption Standard (AES).
 
-## Features
+The application packages selected files into a ZIP archive, encrypts the archive using a password-derived AES key, and saves the result as an `.asa` file.
 
-**Implemented**
-- Multiple-file selection using JFileChooser
-- ZIP archive creation
-- Password input
-- AES-256-GCM encryption
-- Password-based key derivation using PBKDF2
-- Encrypted archive saving (`.zip.aes`)
-- Prevention of overwriting existing archives
-- Automatic temporary ZIP cleanup
-- Remember last selected folder
+Users can later decrypt the archive with the correct password and restore the original files.
 
-**In Development**
-- AES decryption
-- ZIP extraction and file restoration
-- Incorrect-password and tampering detection
-- File integrity verification
+## 2. Features
 
-## Technologies
+### Encryption
+- Select multiple files using a file picker.
+- Create a ZIP archive from selected files.
+- Enter a password for encryption.
+- Derive an AES-256 key using PBKDF2.
+- Encrypt the archive using AES-GCM.
+- Save the encrypted archive in `.asa` format.
+- Prevent accidental overwriting.
+- Automatically delete temporary unencrypted ZIP files.
+- Remember the previously selected folder.
 
-- Java 22
-- Apache Maven
-- Java Swing
-- Java Cryptography Architecture (JCA)
+### Decryption
+- Read encrypted `.asa` archives.
+- Reconstruct the AES key using the password and stored salt.
+- Decrypt and authenticate archive contents.
+- Restore original files through ZIP extraction.
+- Detect incorrect passwords and modified ciphertext.
+- Prevent overwriting existing restored files.
+- Prevent unsafe ZIP extraction paths.
+- Verify restored files using SHA-256 hashes.
 
-## Encryption Specifications
+**Note:** Decryption functionality is implemented, but integration into the main application interface is still pending.
+
+## 3. Technologies
+
+| Component | Technology |
+|---|---|
+| Programming language | Java 22 |
+| Build tool | Apache Maven |
+| User interface | Java Swing |
+| Encryption | Java Cryptography Architecture |
+| File compression | Java ZIP API |
+| File verification | SHA-256 |
+| Version control | Git and GitHub |
+| Development environment | Visual Studio Code |
+
+## 4. Cryptographic Specifications
 
 | Parameter | Value |
 |---|---|
 | Algorithm | AES-256-GCM |
 | Key derivation | PBKDF2WithHmacSHA256 |
-| Iterations | 210,000 |
-| Salt | 16 bytes |
-| IV | 12 bytes |
+| PBKDF2 iterations | 210,000 |
+| Key length | 256 bits |
+| Salt length | 16 bytes |
+| IV length | 12 bytes |
 | Authentication tag | 128 bits |
 
-Encrypted file structure:
+### Encrypted File Format
 
-`ASA1 (4 bytes) | Salt (16 bytes) | IV (12 bytes) | Ciphertext + Authentication Tag`
+`ASA1 (4 bytes) | Salt (16 bytes) | IV (12 bytes) | Ciphertext + GCM Tag`
 
-The password is not stored in the encrypted archive.
+The `ASA1` header identifies the archive format.
 
-## Running the Application
+The salt and IV are stored with the encrypted data to support decryption. The password and encryption key are not stored in the archive.
 
-**Requirements:** Java 22 and Maven.
+The current implementation does not use the header as GCM Additional Authenticated Data (AAD).
 
-1. Clone the repository.
-2. Open the project folder in VS Code.
-3. Compile using `mvn compile`.
-4. Open `App.java`.
-5. Run using the Java extension's **Run** option above `main()`.
+## 5. Application Workflow
 
-### Current Workflow
+### Encryption
 
 1. Select one or more files.
-2. Enter an archive password.
-3. Choose the output location and filename.
-4. The application creates a ZIP archive.
-5. AES encrypts the ZIP using a password-derived key.
-6. The encrypted archive is saved.
-7. The temporary unencrypted ZIP is deleted.
+2. Enter an encryption password.
+3. Choose the archive's destination and filename.
+4. Package the selected files into a ZIP archive.
+5. Derive an AES key from the password.
+6. Encrypt the ZIP archive using AES-GCM.
+7. Save the result as an `.asa` file.
+8. Delete the temporary ZIP archive.
 
-Original selected files remain unchanged.
+Original files remain unchanged.
 
-## Source Code
+### Decryption
 
-- `App.java` — User interface and application workflow
-- `ZipCreator.java` — ZIP archive creation
-- `AesEncryptor.java` — AES encryption and key derivation
+1. Select an encrypted `.asa` file.
+2. Enter the original password.
+3. Read the salt and IV from the archive.
+4. Derive the AES decryption key.
+5. Authenticate and decrypt the archive.
+6. Extract the ZIP contents into the selected destination.
+7. Optionally compare SHA-256 hashes against the original files.
 
-Decryption components will be added during integration.
+Incorrect passwords or modified encrypted data cause authentication failure.
 
-## Project Status
+## 6. Running the Application
 
-Encryption functionality has been implemented and tested. Complete encryption/decryption verification will take place after both project components are integrated.
+### Requirements
 
-## Contributors
+- Java Development Kit 22
+- Apache Maven
+- Visual Studio Code with Java Extension Pack (recommended)
 
-- **Dang Khanh Nguyen:** File selection, ZIP creation, password handling, AES encryption, archive saving
-- **Naram Yashooa:** AES decryption, ZIP extraction, file restoration, verification
+### Instructions
 
-## Future Improvements
+1. Clone the GitHub repository.
+2. Open the project folder in VS Code.
+3. Open a terminal in the project directory.
+4. Compile the application using `mvn compile`.
+5. Open `src/main/java/ca/wlu/cp460a/App.java`.
+6. Click **Run** above the `main()` method.
 
-- Optional checkbox to retain the unencrypted ZIP
-- Improved error messages and interface
-- Additional verification tests
+The current application interface supports encryption. Decryption will be accessible through the interface after integration.
 
-## Disclaimer
+## 7. Source Code Structure
 
-AES Secure Archive Application is an educational demonstration of cryptographic techniques and is not intended as production-grade security software.
+| File | Responsibility |
+|---|---|
+| `App.java` | Main interface and encryption workflow |
+| `ZipCreator.java` | Creates ZIP archives |
+| `AesEncryptor.java` | Encrypts archives using AES |
+| `ArchiveFormat.java` | Defines shared archive specifications |
+| `ArchiveDecryptor.java` | Decrypts encrypted archives |
+| `ZipExtractor.java` | Extracts restored files |
+| `FileVerifier.java` | Compares SHA-256 hashes |
+| `DecryptionException.java` | Handles decryption errors |
+| `DecryptSelfTest.java` | Tests decryption and restoration |
+
+## 8. Testing
+
+The encryption component has been manually tested for file selection, archive creation, encryption, overwrite prevention, and temporary-file cleanup.
+
+The decryption component includes a standalone self-test covering:
+
+- Successful decryption and restoration
+- SHA-256 verification
+- Incorrect passwords
+- Modified ciphertext, authentication tags, salt, and IV
+- Invalid or truncated archive formats
+- Unsafe ZIP extraction paths
+- Overwrite prevention
+- Compatibility with the actual encryption implementation
+
+The teammate reported **14 tests passed with 0 failures**.
+
+These tests use a standalone Java test runner rather than JUnit, so `mvn test` does not automatically execute them.
+
+## 9. Team Responsibilities
+
+**Member 1 — Encryption**
+
+- File selection
+- ZIP creation
+- Password handling
+- AES encryption
+- Encrypted archive saving
+- Temporary-file cleanup
+
+**Member 2 — Decryption**
+
+- AES decryption
+- Archive extraction
+- File restoration
+- Error handling
+- SHA-256 verification
+- Decryption testing
+
+**Shared Responsibilities**
+
+- Integration testing
+- Interface improvements
+- Documentation
+- Presentation and demonstration
+
+## 10. Development Status
+
+**Completed:**
+- Core encryption functionality
+- Core decryption functionality
+- Archive format compatibility testing
+- Basic file management and error handling
+
+**Remaining:**
+- Merge and integrate both branches
+- Connect decryption to the application interface
+- Final end-to-end application testing
+- Presentation and demonstration
+
+**Possible future enhancement:** Optional checkbox to keep the unencrypted ZIP archive.
+
+## 11. Disclaimer
+
+This application was developed as an educational project to demonstrate modern cryptographic algorithms and their practical applications.
+
+It is not intended to replace production-grade encryption software.
