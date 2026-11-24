@@ -4,5 +4,5 @@ out/
     .project
     .settings/
     .vscode/
-
+dist/
 *.class
