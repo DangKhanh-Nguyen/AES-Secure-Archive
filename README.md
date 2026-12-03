@@ -147,6 +147,23 @@ The complete application folder, including `app/` and `runtime/`, must remain to
 | `DecryptionException.java` | Error handling |
 | `DecryptSelfTest.java` | Automated self-tests |
 
+The application separates user interaction, encryption, decryption, and file management into different Java classes.
+
+**Encryption:**
+
+`App → ZipCreator → AesEncryptor → .asa archive`
+
+**Decryption:**
+
+`.asa archive → ArchiveDecryptor → ZipExtractor → Restored files`
+
+**Supporting components:**
+- `ArchiveFormat` — Defines archive format parameters.
+- `DecryptionException` — Handles decryption errors.
+- `FileVerifier` — Compares SHA-256 hashes.
+
+Java's built-in libraries perform the cryptographic operations while our application coordinates the workflow rather than built from scratch
+
 ## 8. Testing
 
 The application has been manually tested for:
@@ -161,13 +178,24 @@ The application has been manually tested for:
 - File-location memory
 - JAR and Windows EXE execution
 
-The standalone decryption self-test also covers ciphertext tampering, invalid archives, unsafe extraction paths, and SHA-256 comparisons
+We created `DecryptSelfTest.java` to verify encryption, decryption, security checks, and file restoration.
 
-**Automated self-test result: 14 passed, 0 failed.**
+| Test Cases | Result |
+|---|---|
+| Restore 3 files and verify SHA-256 hashes | PASS (2) |
+| Incorrect passwords | PASS (2) |
+| Tampered ciphertext, tag, salt, and IV | PASS (4) |
+| Invalid header and truncated archive | PASS (2) |
+| ZIP path traversal prevention | PASS (2) |
+| File overwrite prevention | PASS (1) |
+| Encryption/decryption compatibility | PASS (1) |
 
-To execute these tests, run `DecryptSelfTest.java` through the Java extension in VS Code
+**Automated results: 14 passed, 0 failed.**
 
-These are standalone Java tests, not JUnit tests invoked by `mvn test`
+Additional manual testing covered the user interface, optional ZIP retention, and executable packaging.
+
+The tests run through `DecryptSelfTest.java`, independently of Maven's standard test command.
+
 
 ## 9. Team Responsibilities
 
@@ -197,3 +225,13 @@ These are standalone Java tests, not JUnit tests invoked by `mvn test`
 AES Secure Archive is an educational project demonstrating the use of cryptographic algorithms
 
 It cannot be use as production-grade encryption software
+
+Known Limitations
+
+- **Password strength:** Security depends on the user's chosen password.
+- **Temporary ZIP:** An unencrypted ZIP temporarily exists during encryption.
+- **ZIP retention:** The optional checkbox preserves an unencrypted copy.
+- **Memory usage:** Decryption loads encrypted archives into memory, which may affect large files.
+- **File verification:** SHA-256 comparison is available through testing utilities but is not automatically performed by the UI.
+
+These limitations reflect the application's educational scope rather than production-grade security requirements.
